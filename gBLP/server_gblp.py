@@ -74,7 +74,11 @@ from bloomberg_pb2 import (
     ServicesInfoResponse,
     ServiceInfo,
     BsrchRequest,
-    BsrchResponse)
+    BsrchResponse,
+    InstrumentListRequest,
+    InstrumentListResponse,
+    CurveListRequest,
+    CurveListResponse)
 
 from bloomberg_pb2_grpc import (
     BbgServicer, 
@@ -89,6 +93,8 @@ from responseParsers import (
     buildIntradayBarResponse,
     buildReferenceDataResponse,
     buildBsrchResponse,
+    buildInstrumentListResponse,
+    buildCurveListResponse,
     makeTopicString
 )
 
@@ -520,13 +526,7 @@ class SessionRunner(BbgServicer):
                                        "request": request}
         self.session.sendRequest(bbgRequest, correlationId=correlid)
 
-        # wait for response
-        messageList = []
-        while True:
-            msg = await q.get()
-            messageList.append(msg["data"])
-            if not msg["partial"]:
-                break
+        messageList = await self._collect(q, context)
         if messageList:    
             result = buildHistoricalDataResponse(messageList)
             return result 
@@ -571,13 +571,7 @@ class SessionRunner(BbgServicer):
                                        "request": request}
         self.session.sendRequest(bbgRequest, correlationId=correlid)
 
-        # wait for response
-        messageList = []
-        while True:
-            msg = await q.get()
-            messageList.append(msg["data"])
-            if not msg["partial"]: 
-                break # last message received
+        messageList = await self._collect(q, context)
         if messageList:
             result = buildIntradayBarResponse(messageList)
             return result
@@ -611,13 +605,7 @@ class SessionRunner(BbgServicer):
                                        "request": request}
         self.session.sendRequest(bbgRequest, correlationId=correlid)
        
-        # wait for response
-        messageList = []
-        while True:
-            msg = await q.get()
-            messageList.append(msg["data"])
-            if not msg["partial"]:
-                break
+        messageList = await self._collect(q, context)
         if messageList:
             result = buildReferenceDataResponse(messageList)
             return result
@@ -647,13 +635,7 @@ class SessionRunner(BbgServicer):
                                        "request": request}
         self.session.sendRequest(bbgRequest, correlationId=correlid)
 
-        # wait for response
-        messageList = []
-        while True:
-            msg = await q.get()
-            messageList.append(msg["data"])
-            if not msg["partial"]:
-                break
+        messageList = await self._collect(q, context)
         result, error = buildBsrchResponse(messageList)
         if error and not result.rows:
             await context.abort(grpc.StatusCode.NOT_FOUND, f"Bsrch error: {error}")
@@ -662,6 +644,60 @@ class SessionRunner(BbgServicer):
         if result.reachMax:
             logger.warning(f"Bsrch {request.domain} hit a limit at {len(result.rows)} rows")
         return result
+
+
+    async def instrumentListRequest(self, request: InstrumentListRequest,
+                                    context: grpc.aio.ServicerContext) -> InstrumentListResponse:
+        """ security lookup, as SECF on the terminal """
+        logger.info(f"Instrument list request received. Query: {request.query}")
+        requestDict = self._searchDict(request, ["query", "yellowKeyFilter", "maxResults"])
+        messageList = await self._searchRequest("instrumentListRequest", requestDict, request,
+                                                context)
+        return buildInstrumentListResponse(messageList)
+
+
+    async def curveListRequest(self, request: CurveListRequest,
+                               context: grpc.aio.ServicerContext) -> CurveListResponse:
+        """ yield curve lookup, as CRVF on the terminal """
+        logger.info(f"Curve list request received. Query: {request.query}")
+        requestDict = self._searchDict(request, ["query", "countryCode", "currencyCode", "curveid",
+                                                 "type", "subtype", "bbgid", "maxResults"])
+        messageList = await self._searchRequest("curveListRequest", requestDict, request, context)
+        return buildCurveListResponse(messageList)
+
+
+    async def _collect(self, q, context):
+        """ the messages of one request, aborting with Bloomberg's reason if it failed """
+        messageList = []
+        while True:
+            msg = await q.get()
+            if msg.get("error"):
+                await context.abort(grpc.StatusCode.INVALID_ARGUMENT, msg["error"])
+            messageList.append(msg["data"])
+            if not msg["partial"]:
+                return messageList
+
+
+    def _searchDict(self, request, names):
+        """ the request's set fields as a dict, as proto3 leaves unset strings and numbers empty """
+        return {n: getattr(request, n) for n in names if getattr(request, n)}
+
+
+    async def _searchRequest(self, serviceReq, requestDict, request, context):
+        """ send a //blp/instruments request and wait for all of its messages """
+        success, bbgRequest = self._createEmptyRequest(serviceReq)
+        if not success:
+            await context.abort(grpc.StatusCode.NOT_FOUND, f"Service not found: {bbgRequest}")
+        bbgRequest.fromPy(requestDict)
+
+        corrString = f"srch:{makeName(alphaLength = 32, digitLength = 0)}"
+        correlid = blpapi.CorrelationId(corrString)
+        q = asyncio.Queue()
+        self.correlators[corrString] = {"q": q,
+                                       "request": request}
+        self.session.sendRequest(bbgRequest, correlationId=correlid)
+
+        return await self._collect(q, context)
 
 
     async def servicesInfoRequest(self, _request,
@@ -981,6 +1017,22 @@ class Bbg(BbgServicer):
         clientid = self._makeClientId(context)
         logger.info(f"Received bsrch request {request.domain} from {clientid}")
         result = await self.stub.bsrchRequest(request)
+        return result
+
+
+    async def instrumentListRequest(self, request: InstrumentListRequest,
+                                    context: grpc.aio.ServicerContext) -> InstrumentListResponse:
+        clientid = self._makeClientId(context)
+        logger.info(f"Received instrument list request {request.query} from {clientid}")
+        result = await self.stub.instrumentListRequest(request)
+        return result
+
+
+    async def curveListRequest(self, request: CurveListRequest,
+                               context: grpc.aio.ServicerContext) -> CurveListResponse:
+        clientid = self._makeClientId(context)
+        logger.info(f"Received curve list request {request.query} from {clientid}")
+        result = await self.stub.curveListRequest(request)
         return result
 
 

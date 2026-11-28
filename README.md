@@ -33,12 +33,11 @@ A gRPC server that wraps the Bloomberg V3 API.
 * IntradayBarRequest. Minute or greater bars.
 * ReferenceDataRequest. Information on any security. 
 * BSRCH. Securities from a search saved in `SRCH <GO>`, as with Excel's `BSRCH`. 
+* instrumentListRequest and curveListRequest. Security search (`SECF`) and yield curve search (`CRVF`). 
 
 ## Not yet
 This functionality is deemed of secondary importance and is not yet implemented. 
 * IntradayTickRequest
-* instrumentListRequest
-* curveListRequest
 * govtListRequest
 * FieldListRequest
 * FieldSearchRequest
@@ -81,6 +80,7 @@ Alternatively you can import the `Bbg` class, after ensuring file `client_gblp` 
 `bbg.intradayBarRequest("GBPUSD Curncy", start = dt.datetime.now() - dt.timedelta(days = 90), end = dt.datetime.now(), interval = 1)`. Also takes an `options` parameter which is a dictionary. see the bloomberg api [docs](https://data.bloomberglp.com/professional/sites/10/2017/03/BLPAPI-Core-Developer-Guide.pdf)  
 `bbg.referenceDataRequest(["SPX Index", "CAC Index"], ["CUR_MKT_CAP", "INDX_MEMBERS"])`  
 `bbg.bsrchRequest("FI:<saved search name>")` returns the securities from a search you have saved in `SRCH <GO>`. Also takes an `overrides` dictionary. If `reachMax` is set in the response, the results hit a limit.  
+`bbg.instrumentListRequest("brazil", "YK_FILTER_GOVT", 20)` looks securities up, as `SECF`. `bbg.curveListRequest(currencyCode="BRL", type="GOVT")` looks yield curves up, as `CRVF`; it also takes `query`, `countryCode`, `subtype`, `curveid`, `bbgid` and `maxResults`.  
 subscribe using `bbg.sub(bbg.mtl(["EURUSD Curncy", "XBTUSD Curncy"]))` which will run a background subscription process. You can query the data deque through `bbg.subsdata`.  
 
 Note that the client is threaded and will continue to allow you to use python/IPython while it runs. 
@@ -92,6 +92,8 @@ All in class `Bbg`:
 * `intradayBarRequest`
 * `referenceDataRequest`
 * `bsrchRequest`
+* `instrumentListRequest`
+* `curveListRequest`
 * `sub`
 * `unsub`
 * `subscriptionInfo`

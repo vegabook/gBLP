@@ -331,3 +331,33 @@ def buildBsrchResponse(data):
                 value = next(iter(field.values()), None) if isinstance(field, dict) else field
                 row.values.append(createValue(value))
     return response, error
+
+
+def buildInstrumentListResponse(data):
+    """
+    instrumentListRequest on //blp/instruments, the terminal's SECF.
+    """
+    response = bbpb2.InstrumentListResponse()
+    for item in data:
+        if item.get("responseError"):
+            response.responseError.CopyFrom(createErrorInfo(item["responseError"]))
+            break
+        for r in item.get("results") or []:
+            response.results.add(security=r.get("security", ""),
+                                 description=r.get("description", ""))
+    return response
+
+
+def buildCurveListResponse(data):
+    """
+    curveListRequest on //blp/instruments, the terminal's CRVF.
+    """
+    response = bbpb2.CurveListResponse()
+    for item in data:
+        if item.get("responseError"):
+            response.responseError.CopyFrom(createErrorInfo(item["responseError"]))
+            break
+        for r in item.get("results") or []:
+            response.results.add(**{f.name: str(r.get(f.name, ""))
+                                    for f in bbpb2.CurveResult.DESCRIPTOR.fields})
+    return response

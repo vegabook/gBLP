@@ -144,8 +144,12 @@ class EventRouter(object):
                 case blpapi.Event.REQUEST_STATUS:
                     for msg in event:
                         if msg.messageType() == blpapi.Name("RequestFailure"):
-                            logger.error((f"Request {msg.correlationId().value()} failed: "
-                                          f"{msg.getElement('reason')}"))
+                            cid = msg.correlationId().value()
+                            reason = msg.getElement("reason")
+                            logger.error(f"Request {cid} failed: {reason}")
+                            self.simplesend(cid, {"cid": cid, "partial": False,
+                                                  "error": str(reason)})
+                            self.parent.correlators.pop(cid, None)
                 case blpapi.Event.SUBSCRIPTION_DATA:
                     self.processSubscriptionDataEvent(event)
                 case blpapi.Event.SUBSCRIPTION_STATUS:

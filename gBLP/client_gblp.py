@@ -378,6 +378,47 @@ class Bbg:
         return data
 
 
+    def instrumentListRequest(self,
+                              query,
+                              yellowKeyFilter = None,
+                              maxResults = None) -> bloomberg_pb2.InstrumentListResponse:
+        """ look up securities, as SECF. yellowKeyFilter e.g. "YK_FILTER_GOVT" """
+        if not type(query) == str:
+            logger.error("Query must be a string.")
+            return
+        return self._loop_run_async(self.async_instrumentListRequest(query, yellowKeyFilter,
+                                                                     maxResults))
+
+    async def async_instrumentListRequest(self,
+                                          query,
+                                          yellowKeyFilter = None,
+                                          maxResults = None) -> bloomberg_pb2.InstrumentListResponse:
+        instreq = bloomberg_pb2.InstrumentListRequest(
+            query=query,
+            yellowKeyFilter=yellowKeyFilter,
+            maxResults=maxResults
+        )
+        logger.info(f"Requesting instrument list: {instreq}")
+        data = await self.stub.instrumentListRequest(instreq, metadata=[("client", self.name)])
+        return data
+
+
+    def curveListRequest(self,
+                         query = None,
+                         **filters) -> bloomberg_pb2.CurveListResponse:
+        """ look up yield curves, as CRVF. filters are CurveListRequest fields, e.g.
+        countryCode="BR", currencyCode="BRL", type="GOVT", subtype, curveid, bbgid, maxResults """
+        return self._loop_run_async(self.async_curveListRequest(query, **filters))
+
+    async def async_curveListRequest(self,
+                                     query = None,
+                                     **filters) -> bloomberg_pb2.CurveListResponse:
+        curvereq = bloomberg_pb2.CurveListRequest(query=query, **filters)
+        logger.info(f"Requesting curve list: {curvereq}")
+        data = await self.stub.curveListRequest(curvereq, metadata=[("client", self.name)])
+        return data
+
+
     def mtl(self, 
             topics, 
             fields=DEFAULT_FIELDS,

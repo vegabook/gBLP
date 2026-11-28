@@ -151,6 +151,16 @@ class BbgStub(object):
                 request_serializer=bloomberg__pb2.BsrchRequest.SerializeToString,
                 response_deserializer=bloomberg__pb2.BsrchResponse.FromString,
                 _registered_method=True)
+        self.instrumentListRequest = channel.unary_unary(
+                '/bloomberg.Bbg/instrumentListRequest',
+                request_serializer=bloomberg__pb2.InstrumentListRequest.SerializeToString,
+                response_deserializer=bloomberg__pb2.InstrumentListResponse.FromString,
+                _registered_method=True)
+        self.curveListRequest = channel.unary_unary(
+                '/bloomberg.Bbg/curveListRequest',
+                request_serializer=bloomberg__pb2.CurveListRequest.SerializeToString,
+                response_deserializer=bloomberg__pb2.CurveListResponse.FromString,
+                _registered_method=True)
         self.ping = channel.unary_unary(
                 '/bloomberg.Bbg/ping',
                 request_serializer=bloomberg__pb2.Ping.SerializeToString,
@@ -211,6 +221,18 @@ class BbgServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def instrumentListRequest(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def curveListRequest(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def ping(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
@@ -259,6 +281,16 @@ def add_BbgServicer_to_server(servicer, server):
                     servicer.bsrchRequest,
                     request_deserializer=bloomberg__pb2.BsrchRequest.FromString,
                     response_serializer=bloomberg__pb2.BsrchResponse.SerializeToString,
+            ),
+            'instrumentListRequest': grpc.unary_unary_rpc_method_handler(
+                    servicer.instrumentListRequest,
+                    request_deserializer=bloomberg__pb2.InstrumentListRequest.FromString,
+                    response_serializer=bloomberg__pb2.InstrumentListResponse.SerializeToString,
+            ),
+            'curveListRequest': grpc.unary_unary_rpc_method_handler(
+                    servicer.curveListRequest,
+                    request_deserializer=bloomberg__pb2.CurveListRequest.FromString,
+                    response_serializer=bloomberg__pb2.CurveListResponse.SerializeToString,
             ),
             'ping': grpc.unary_unary_rpc_method_handler(
                     servicer.ping,
@@ -483,6 +515,60 @@ class Bbg(object):
             '/bloomberg.Bbg/bsrchRequest',
             bloomberg__pb2.BsrchRequest.SerializeToString,
             bloomberg__pb2.BsrchResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def instrumentListRequest(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/bloomberg.Bbg/instrumentListRequest',
+            bloomberg__pb2.InstrumentListRequest.SerializeToString,
+            bloomberg__pb2.InstrumentListResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def curveListRequest(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/bloomberg.Bbg/curveListRequest',
+            bloomberg__pb2.CurveListRequest.SerializeToString,
+            bloomberg__pb2.CurveListResponse.FromString,
             options,
             channel_credentials,
             insecure,

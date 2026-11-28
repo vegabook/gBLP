@@ -26,6 +26,8 @@ service Bbg {
   rpc referenceDataRequest(ReferenceDataRequest) returns (ReferenceDataResponse) {}
   rpc servicesInfoRequest(google.protobuf.Empty) returns (ServicesInfoResponse) {}
   rpc bsrchRequest(BsrchRequest) returns (BsrchResponse) {}
+  rpc instrumentListRequest(InstrumentListRequest) returns (InstrumentListResponse) {}
+  rpc curveListRequest(CurveListRequest) returns (CurveListResponse) {}
   rpc ping(Ping) returns (Pong) {}
 }
 
@@ -254,6 +256,56 @@ message BsrchResponse {
 
 message BsrchRow {
   repeated Value values = 1;
+}
+
+
+/////////////// Security and curve search //////////////////
+
+// //blp/instruments: security lookup (SECF) and yield curve lookup (CRVF). Enum-like options are
+// strings that Bloomberg validates, e.g. "YK_FILTER_GOVT", "GOVT". Empty or zero means unset.
+
+message InstrumentListRequest {
+  string query = 1;
+  string yellowKeyFilter = 2; // e.g. "YK_FILTER_GOVT"
+  int32 maxResults = 3;
+}
+
+message InstrumentListResponse {
+  ErrorInfo responseError = 1;
+  repeated InstrumentResult results = 2;
+}
+
+message InstrumentResult {
+  string security = 1; // e.g. "T 4.5 05/15/38 Govt"
+  string description = 2;
+}
+
+message CurveListRequest {
+  string query = 1;
+  string countryCode = 2; // e.g. "BR"
+  string currencyCode = 3; // e.g. "BRL"
+  string curveid = 4;
+  string type = 5; // e.g. "GOVT"
+  string subtype = 6;
+  string bbgid = 7;
+  int32 maxResults = 8;
+}
+
+message CurveListResponse {
+  ErrorInfo responseError = 1;
+  repeated CurveResult results = 2;
+}
+
+message CurveResult {
+  string curve = 1; // e.g. "YCGT0016 Index"
+  string description = 2;
+  string country = 3;
+  string currency = 4;
+  string curveid = 5;
+  string type = 6;
+  string subtype = 7;
+  string publisher = 8;
+  string bbgid = 9;
 }
 
 
