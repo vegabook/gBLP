@@ -358,6 +358,8 @@ def buildCurveListResponse(data):
             response.responseError.CopyFrom(createErrorInfo(item["responseError"]))
             break
         for r in item.get("results") or []:
-            response.results.add(**{f.name: str(r.get(f.name, ""))
-                                    for f in bbpb2.CurveResult.DESCRIPTOR.fields})
+            # type and subtype arrive as lists, e.g. ["IRS"]
+            values = {f.name: r.get(f.name, "") for f in bbpb2.CurveResult.DESCRIPTOR.fields}
+            response.results.add(**{k: v if isinstance(v, str) else ",".join(map(str, v))
+                                    for k, v in values.items()})
     return response
